@@ -39,6 +39,8 @@ def state(r,t):
     host=t==r['host']; p=r['players'].get(t)
     if not host and not p: fail('Войдите в комнату заново.')
     d={'code':r['code'],'host':host,'me':None if host else {'id':p['id'],'name':p['name'],'score':p['score'],'mission':p['mission'],'mission_done':t in r['mission_done'],'team':p['team']},'players':[{'id':v['id'],'name':v['name'],'score':v['score'],'team':v['team']} for v in r['players'].values()],'round':None,'sold':r['auction_sold']}
+    if host:
+        d['missions']=[{'id':v['id'],'name':v['name'],'mission':v['mission'],'done':k in r['mission_done']} for k,v in r['players'].items()]
     q=r['round']
     if q:
         v={k:q[k] for k in ('id','kind','title','prompt','options','end','closed')}; v['answered']=t in q['answers']; v['count']=len(q['answers']); v['total']=len(r['players']); v['remaining']=max(0,int(q['end']-time.time()+.999)) if q['end'] else None
