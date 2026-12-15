@@ -21,7 +21,7 @@ QUESTIONS=[
 ]
 MISSIONS=['Заставь троих гостей произнести слово «пингвин».','Уговори двух гостей станцевать с тобой.','Сделай смешное селфи с двумя согласными гостями.','Уговори взрослого изобразить кота.','Вставь слово «картошка» в три разговора.','Уговори компанию одновременно похлопать.','Попроси двух гостей придумать тебе смешное прозвище.','Уговори гостя спеть строчку новогодней песни.','Уговори двух гостей одновременно показать большой палец.','Уговори гостя дать тебе пять три раза за вечер.']
 PHOTOS=['Дед Мороз застрял в лифте','Инопланетяне впервые увидели оливье','Обложка альбома рок-группы','Семья супергероев на выходных']
-TASKS=['Изобрази пингвина без слов','Станцуй как робот 15 секунд','Произнеси трижды: Шла Саша по шоссе','Рассмеши другого игрока без прикосновений','Изобрази Деда Мороза, который потерял подарки','Спой строчку новогодней песни','Придумай смешную рекламу мандарина','Изобрази животное, чтобы другие угадали']
+TASKS=['Изобрази пингвина без слов','Станцуй как робот','Произнеси трижды: Шла Саша по шоссе','Рассмеши другого игрока без прикосновений','Изобрази Деда Мороза, который потерял подарки','Спой строчку новогодней песни','Придумай смешную рекламу мандарина','Изобрази животное, чтобы другие угадали']
 VOTES=['Кто лучше всех переживёт зомби-апокалипсис?','Кто мог бы стать капитаном космического корабля?','Кто лучше всех сыграет Деда Мороза или Снегурочку?','Кто придумает самый необычный новогодний костюм?']
 LOTS=['Мечта миллионера','Новейшие технологии','Путешествие в Италию','Зимний комфорт','Источник энергии','Главный джекпот']
 
@@ -55,7 +55,7 @@ def finish(r):
     q['closed']=True
     if q['kind']=='quiz':
         for t,a in q['answers'].items():
-            if a==q['correct'] and t in r['players']: r['players'][t]['score']+=100
+            if a==q['correct'] and t in r['players']: r['players'][t]['score']+=10
 
 def dispatch(data):
     action=data.get('action'); t=data.get('token',''); code=str(data.get('code',''))
@@ -85,11 +85,11 @@ def dispatch(data):
         if action=='start':
             finish(r); kind=data.get('kind'); idx=int(data.get('index',0)); opts=[]; correct=None; duration=0
             if kind=='quiz':
-                title,prompt,labels,correct=QUESTIONS[idx%len(QUESTIONS)]; opts=[{'label':o,'value':i} for i,o in enumerate(labels)]; duration=30
+                title,prompt,labels,correct=QUESTIONS[idx%len(QUESTIONS)]; opts=[{'label':o,'value':i} for i,o in enumerate(labels)]; duration=60
             elif kind=='vote':
-                title='😂 Кто из нас?'; prompt=VOTES[idx%len(VOTES)]; opts=[{'label':v['name'],'value':v['id']} for v in r['players'].values()]; duration=30
+                title='😂 Кто из нас?'; prompt=VOTES[idx%len(VOTES)]; opts=[{'label':v['name'],'value':v['id']} for v in r['players'].values()]; duration=60
             elif kind=='photo': title='📸 Фотобитва'; prompt=PHOTOS[idx%len(PHOTOS)]; duration=60
-            elif kind=='wheel': title='🎡 Колесо безумия'; prompt=secrets.choice(TASKS); duration=45
+            elif kind=='wheel': title='🎡 Колесо безумия'; prompt=secrets.choice(TASKS); duration=60
             elif kind=='auction': title='🎁 Аукцион'; prompt=LOTS[idx%len(LOTS)]
             elif kind=='final': title='🏆 Итоги игры'; prompt='С Новым годом!'
             else: fail('Неизвестный раунд.')
@@ -99,11 +99,14 @@ def dispatch(data):
             pair=next(((k,v) for k,v in r['players'].items() if v['id']==data.get('player')),None)
             if not pair: fail('Игрок не найден.')
             k,v=pair
-            if action=='score': v['score']=max(0,v['score']+max(-1000,min(1000,int(data.get('amount',0)))))
+            if action=='score':
+                amount=data.get('amount')
+                if type(amount) is not int or amount not in (0,10,30): fail('Допустимые начисления: 0, +10 или +30 монет.')
+                v['score']+=amount
             elif action=='team': v['team']=1-v['team']
             elif action=='mission':
                 if k in r['mission_done']: fail('Миссия уже засчитана.')
-                r['mission_done'].add(k); v['score']+=300
+                r['mission_done'].add(k); v['score']+=30
             elif action=='sell':
                 if not q or q['kind']!='auction' or q['closed']: fail('Сначала откройте лот.')
                 amount=int(data.get('amount',0))
